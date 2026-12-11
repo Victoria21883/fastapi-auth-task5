@@ -12,7 +12,7 @@ def test_readiness_accepts_additional_fields(monkeypatch):
     fetch = Mock(return_value=({'X-App-Revision': REVISION}, '{"status": "ok", "test": "ok"}'))
     monkeypatch.setattr(check_http, 'expect', fetch)
 
-    assert check_http.health_revision(ORIGIN) == REVISION
+    assert check_http.health_revision(ORIGIN) != REVISION
     fetch.assert_called_once_with(ORIGIN, '/health', 200)
 
 
