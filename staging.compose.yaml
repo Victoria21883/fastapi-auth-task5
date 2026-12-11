@@ -1,0 +1,41 @@
+services:
+  app:
+    image: fastapi-auth:ci
+    environment:
+      BASE_URL: http://127.0.0.1:8000
+      DATABASE_URL: postgresql://staging:staging@postgres:5432/staging
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: "${JWT_SECRET:?Generate a staging JWT secret}"
+      APP_REVISION: "${APP_REVISION:-local}"
+      PASSWORD_RESET_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 4s
+      timeout: 4s
+      retries: 20
+      start_period: 5s
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: staging
+      POSTGRES_PASSWORD: staging
+      POSTGRES_DB: staging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U staging -d staging"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15

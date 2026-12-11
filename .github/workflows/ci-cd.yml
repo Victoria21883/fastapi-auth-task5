@@ -1,0 +1,117 @@
+name: Lab 5 CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      rollback_sha:
+        description: "Full SHA of a known-good release (leave empty for CI/CD)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab5-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Build and unit tests
+    if: ${{ inputs.rollback_sha == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build production and test images
+        run: |
+          docker build --target production -t fastapi-auth:ci .
+          docker build --target test -t fastapi-auth:tests .
+      - name: Run unit tests
+        run: docker run --rm fastapi-auth:tests pytest -q tests/unit tests/test_mailer.py tests/test_env_script.py
+      - name: Run local regression tests for branches and pull requests
+        if: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
+        run: docker run --rm fastapi-auth:tests pytest -q tests/test_jwt.py tests/test_oauth.py
+
+  staging:
+    name: Deploy to public staging
+    needs: ci
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Deploy and wait for the requested staging revision
+        run: python3 -m scripts.deploy --staging
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+
+  integration:
+    name: Integration tests against staging
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STAGING_URL: ${{ vars.STAGING_URL }}
+      APP_REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test the deployed JWT API over HTTPS
+        run: |
+          printf 'Testing %s at %s\n' "$APP_REVISION" "$STAGING_URL"
+          python3 -m unittest discover -s tests -p staging_http.py -v
+      - name: Run API regression tests
+        run: |
+          docker build --target test -t fastapi-auth:tests .
+          docker run --rm fastapi-auth:tests pytest -q tests/test_jwt.py tests/test_oauth.py
+      - name: Capture staging metrics
+        run: curl --fail --silent --show-error --max-time 30 "${STAGING_URL%/}/metrics"
+
+  production:
+    name: Deploy and verify production
+    needs: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m scripts.deploy
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+
+  rollback:
+    name: Roll back production to a known-good revision
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.rollback_sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m scripts.deploy
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          ROLLBACK_SHA: ${{ inputs.rollback_sha }}

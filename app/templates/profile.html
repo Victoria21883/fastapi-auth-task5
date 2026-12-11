@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block content %}<p class="eyebrow">ВХОД ВЫПОЛНЕН</p><h1>Привет,<br>{{ user.name }}.</h1>
+<p class="lead">Это защищённая страница. Доступ подтверждён серверной сессией.</p>
+<dl class="card"><dt>Провайдер</dt><dd>{{ user.provider }}</dd><dt>ID у провайдера</dt><dd>{{ user.subject }}</dd>
+<dt>Email</dt><dd>{{ user.email or 'Не предоставлен' }}</dd><dt>Email подтверждён</dt><dd>{% if user.email_verified is none %}Нет данных{% elif user.email_verified %}Да{% else %}Нет{% endif %}</dd>
+<dt>Локальный ID</dt><dd>{{ user.id }}</dd></dl><div class="actions"><a href="/api/me">Профиль в JSON →</a>
+<form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Выйти</button></form></div>{% endblock %}

@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block content %}<h1>Выйти<br>из приложения?</h1><p class="lead">Серверная сессия будет удалена.</p>
+<form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Подтвердить выход</button></form>{% endblock %}

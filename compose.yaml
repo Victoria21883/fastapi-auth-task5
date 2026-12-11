@@ -1,0 +1,53 @@
+services:
+  app:
+    build:
+      context: .
+      target: base
+    env_file: .env
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - users_data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+  tests:
+    build:
+      context: .
+      target: test
+    profiles: ["test"]
+    environment:
+      BASE_URL: http://testserver
+      DATABASE_PATH: /tmp/test-users.db
+      REDIS_URL: redis://unused:6379/0
+    command: ["pytest", "-q", "-p", "no:cacheprovider"]
+volumes:
+  users_data:

@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: victoria21883-lab5-production
+    runtime: docker
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: PASSWORD_RESET_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: victoria21883-lab5-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: victoria21883-lab5-redis
+          property: connectionString
+  - type: keyvalue
+    name: victoria21883-lab5-redis
+    region: frankfurt
+    plan: free
+    ipAllowList: []
+databases:
+  - name: victoria21883-lab5-postgres
+    region: frankfurt
+    plan: free
+    postgresMajorVersion: "17"
+    ipAllowList: []
