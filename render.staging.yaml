@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: victoria21883-lab5-staging
+    runtime: docker
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    dockerCommand: >-
+      sh -c 'export REDIS_URL="${REDIS_URL%/}/1"; exec sh /app/docker/start.sh'
+    envVars:
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: PASSWORD_RESET_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: victoria21883-lab5-redis
+          property: connectionString
