@@ -1,4 +1,4 @@
-"""User storage shared by OAuth identities and local password accounts."""
+"""User storage for local accounts, compatible with existing databases."""
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -37,7 +37,7 @@ class Users:
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(provider, subject)
             )''')
-            # Additive migration from the previous OAuth assignment; preserve users.
+            # Additive migration from the original user schema.
             columns = {row['name'] for row in db.execute('PRAGMA table_info(users)')}
             additions = {
                 'username': 'TEXT', 'password_hash': 'TEXT',
@@ -54,18 +54,6 @@ class Users:
             db.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_local_email ON users(email COLLATE NOCASE) WHERE username IS NOT NULL')
             db.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_refresh ON users(refresh_hash) WHERE refresh_hash IS NOT NULL')
             db.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_reset ON users(reset_hash) WHERE reset_hash IS NOT NULL')
-
-    def upsert(self, profile: dict) -> int:
-        verified = profile['email_verified']
-        with self.connect() as db:
-            row = db.execute('''INSERT INTO users(provider, subject, name, email, email_verified)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(provider, subject) DO UPDATE SET
-                name=excluded.name, email=excluded.email,
-                email_verified=excluded.email_verified, updated_at=CURRENT_TIMESTAMP
-                RETURNING id''', (profile['provider'], profile['subject'], profile['name'],
-                                  profile['email'], int(bool(verified)) if verified is not None else None)).fetchone()
-            return row['id']
 
     def get(self, user_id: int):
         with self.connect() as db:

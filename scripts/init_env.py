@@ -1,4 +1,4 @@
-"""Create .env or add the missing JWT secret without overwriting OAuth keys."""
+"""Create .env or add the missing JWT secret without overwriting existing settings."""
 from pathlib import Path
 import secrets
 import re
@@ -12,7 +12,7 @@ if not match:
 elif not match[1].strip(" '\"") or match[1].strip(" '\"").startswith('replace-'):
     text = text[:match.start()] + 'JWT_SECRET=' + secrets.token_urlsafe(48) + text[match.end():]
 else:
-    print('Existing JWT_SECRET preserved; existing OAuth settings preserved.')
+    print('Existing JWT_SECRET and other settings preserved.')
 path.write_text(text)
 path.chmod(0o600)
 print('.env ready. The secret was not printed. Keep this file private.')

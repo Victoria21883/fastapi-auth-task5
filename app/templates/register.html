@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+{% block navigation %}<a href="/login">Вход</a>{% endblock %}
+{% block content %}
+<section class="panel" aria-labelledby="title">
+  <h1 id="title">Создать аккаунт</h1>
+  <form id="register-form" method="post">
+    <label for="name">Имя</label>
+    <input id="name" name="name" autocomplete="name" required maxlength="100">
+    <label for="username">Имя пользователя</label>
+    <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="64"
+           pattern="[A-Za-z0-9_.\-]+" aria-describedby="username-hint">
+    <small id="username-hint">От 3 символов. Латиница, цифры, точка, дефис и подчёркивание.</small>
+    <label for="email">Электронная почта</label>
+    <input id="email" name="email" type="email" autocomplete="email" required>
+    <label for="password">Пароль</label>
+    <input id="password" name="password" type="password" autocomplete="new-password"
+           required minlength="8" maxlength="72" aria-describedby="password-hint">
+    <small id="password-hint">Минимум 8 символов, максимум 72 байта.</small>
+    <p id="form-error" class="notice error" role="alert" hidden></p>
+    <button type="submit">Создать аккаунт</button>
+  </form>
+  <p class="panel-footer">Уже есть аккаунт? <a href="/login">Войти</a></p>
+</section>
+{% endblock %}

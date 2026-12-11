@@ -35,7 +35,7 @@ jobs:
         run: docker run --rm fastapi-auth:tests pytest -q tests/unit tests/test_mailer.py tests/test_env_script.py
       - name: Run local regression tests for branches and pull requests
         if: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
-        run: docker run --rm fastapi-auth:tests pytest -q tests/test_jwt.py tests/test_oauth.py
+        run: docker run --rm fastapi-auth:tests pytest -q tests/test_jwt.py tests/test_web.py
 
   staging:
     name: Deploy to public staging
@@ -77,7 +77,7 @@ jobs:
       - name: Run API regression tests
         run: |
           docker build --target test -t fastapi-auth:tests .
-          docker run --rm fastapi-auth:tests pytest -q tests/test_jwt.py tests/test_oauth.py
+          docker run --rm fastapi-auth:tests pytest -q tests/test_jwt.py tests/test_web.py
       - name: Capture staging metrics
         run: curl --fail --silent --show-error --max-time 30 "${STAGING_URL%/}/metrics"
 

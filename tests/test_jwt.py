@@ -118,8 +118,6 @@ def test_pair_payload_and_only_refresh_hash_stored(api):
     assert response.json()['username'] == 'alice'
     assert_no_secrets(response.json())
     assert client.get('/api/private/data', headers=auth(pair['access_token'])).json()['protected']
-    # OAuth cookie auth does not accidentally satisfy Bearer JWT auth or vice versa.
-    assert client.get('/good', headers=auth(pair['access_token'])).status_code == 401
 
 
 @pytest.mark.parametrize('username,email', [('alice', 'other@example.com'), ('bob', 'ALICE@example.com')])

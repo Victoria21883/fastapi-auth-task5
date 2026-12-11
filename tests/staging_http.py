@@ -20,6 +20,14 @@ class StagingHTTPTest(unittest.TestCase):
     def test_release_has_ready_dependencies_and_metrics(self):
         check_release(self.origin, self.revision)
 
+    def test_sign_in_and_profile_pages(self):
+        for path, marker in (('/login', 'login-form'), ('/register', 'register-form'),
+                             ('/profile', 'profile-details')):
+            with self.subTest(path=path):
+                _, body = expect(self.origin, path, 200)
+                self.assertIn(f'id="{marker}"', body)
+        expect(self.origin, '/static/auth.js', 200)
+
     def test_jwt_account_lifecycle(self):
         check_release(self.origin, self.revision)
         username = 'ci-' + secrets.token_hex(6)

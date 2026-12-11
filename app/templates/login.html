@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block navigation %}<a href="/register">Регистрация</a>{% endblock %}
+{% block content %}
+<section class="panel" aria-labelledby="title">
+  <h1 id="title">Вход в аккаунт</h1>
+  <p class="muted">Введите имя пользователя и пароль.</p>
+  {% if registered %}<p class="notice" role="status">Аккаунт создан. Теперь войдите.</p>{% endif %}
+  <form id="login-form" method="post">
+    <label for="username">Имя пользователя</label>
+    <input id="username" name="username" autocomplete="username" required maxlength="64">
+    <label for="password">Пароль</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="72">
+    <p id="form-error" class="notice error" role="alert" hidden></p>
+    <button type="submit">Войти</button>
+  </form>
+  <p class="panel-footer">Нет аккаунта? <a href="/register">Зарегистрироваться</a></p>
+</section>
+{% endblock %}

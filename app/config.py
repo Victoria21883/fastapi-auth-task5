@@ -13,13 +13,6 @@ class Settings(BaseSettings):
     database_url: str = ''
     password_reset_enabled: bool = True
     cookie_secure: bool = False
-    session_ttl: int = 3600
-    google_client_id: str = ''
-    google_client_secret: str = ''
-    github_client_id: str = ''
-    github_client_secret: str = ''
-    discord_client_id: str = ''
-    discord_client_secret: str = ''
     jwt_secret: str = ''
     jwt_issuer: str = 'fastapi-auth-task4'
     jwt_audience: str = 'fastapi-auth-api'
@@ -46,12 +39,4 @@ class Settings(BaseSettings):
             raise ValueError('HTTP allowed only for local development, with COOKIE_SECURE=false')
         if self.database_url and urlsplit(self.database_url).scheme not in ('postgresql', 'postgres'):
             raise ValueError('DATABASE_URL must use PostgreSQL')
-        if self.session_ttl < 60:
-            raise ValueError('SESSION_TTL must be >= 60')
-        for name in ('google', 'github', 'discord'):
-            if bool(getattr(self, f'{name}_client_id')) != bool(getattr(self, f'{name}_client_secret')):
-                raise ValueError(f'{name}: set both CLIENT_ID and CLIENT_SECRET, or neither')
         return self
-
-    def enabled(self, provider: str) -> bool:
-        return bool(getattr(self, f'{provider}_client_id'))
