@@ -6,8 +6,7 @@ services:
     plan: free
     autoDeployTrigger: "off"
     healthCheckPath: /health
-    dockerCommand: >-
-      sh -c 'export REDIS_URL="${REDIS_URL%/}/1"; exec sh /app/docker/start.sh'
+    dockerCommand: ""
     envVars:
       - key: COOKIE_SECURE
         value: "true"
@@ -17,6 +16,8 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: REDIS_DATABASE
+        value: "1"
       - key: REDIS_URL
         fromService:
           type: keyvalue
