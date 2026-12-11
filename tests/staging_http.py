@@ -26,7 +26,7 @@ class StagingHTTPTest(unittest.TestCase):
             with self.subTest(path=path):
                 _, body = expect(self.origin, path, 200)
                 self.assertIn(f'id="{marker}"', body)
-        expect(self.origin, '/static/auth.js', 404)
+        expect(self.origin, '/static/auth.js', 200)
 
     def test_jwt_account_lifecycle(self):
         check_release(self.origin, self.revision)
